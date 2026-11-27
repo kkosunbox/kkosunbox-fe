@@ -27,7 +27,7 @@ export default function SubscriptionCancelModal({ onClose, onConfirm }: Props) {
           className="absolute top-6 right-6 flex items-center justify-center w-6 h-6 hover:opacity-70 transition-opacity"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M14.5 1.5L1.5 14.5M1.5 1.5L14.5 14.5" stroke="var(--color-modal-close)" strokeWidth="1.5" strokeLinecap="round" />
+            <path d="M14.5 1.5L1.5 14.5M1.5 1.5L14.5 14.5" stroke="var(--color-text-secondary)" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
         </button>
 
@@ -35,7 +35,7 @@ export default function SubscriptionCancelModal({ onClose, onConfirm }: Props) {
           {/* Title — mobile 20px / desktop 24px */}
           <h2 className="max-md:text-[20px] md:text-[24px] lg:text-[24px] font-bold leading-[125%] tracking-[-0.02em] text-black">
             정말로<br />
-            <span className="text-[var(--color-modal-cancel-accent)]">구독 취소</span> 하시겠습니까?
+            <span className="text-[var(--color-modal-danger)]">구독 취소</span> 하시겠습니까?
           </h2>
 
           {/* Body — mobile 13px / desktop 14px */}
@@ -57,7 +57,7 @@ export default function SubscriptionCancelModal({ onClose, onConfirm }: Props) {
         {/* CTA button — mobile 14px / desktop 16px */}
         <button
           onClick={onClose}
-          className="mt-5 w-full h-[48px] rounded-[8px] bg-[var(--color-modal-cancel-cta)]
+          className="mt-5 w-full h-[48px] rounded-[8px] bg-[var(--color-modal-danger)]
                      max-md:text-[14px] md:text-[16px] lg:text-[16px]
                      font-semibold leading-[150%] tracking-[-0.02em] text-white
                      hover:opacity-90 transition-opacity"
@@ -69,7 +69,7 @@ export default function SubscriptionCancelModal({ onClose, onConfirm }: Props) {
         <button
           onClick={onConfirm ?? onClose}
           className="mt-4 self-center text-[13px] font-medium leading-[16px] tracking-[-0.04em]
-                     text-[var(--color-modal-sub-action)] underline
+                     text-[var(--color-modal-link)] underline
                      hover:opacity-70 transition-opacity"
         >
           구독 취소하기

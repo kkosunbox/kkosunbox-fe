@@ -1,6 +1,7 @@
 import { apiClient } from "@/shared/lib/api";
 import type {
   CancelPaymentRequest,
+  CancelSubscriptionRequest,
   ChangeBillingDayRequest,
   ChangePlanRequest,
   ChangePlanResponse,
@@ -46,9 +47,13 @@ export function getSubscriptions() {
 }
 
 /** 구독 취소 (즉시 취소). cancelEligiblePayments=true 시 결제완료+배송전 건도 함께 환불 */
-export function cancelSubscription(subscriptionId: number, cancelEligiblePayments?: boolean) {
+export function cancelSubscription(
+  subscriptionId: number,
+  cancelEligiblePayments?: boolean,
+  body: CancelSubscriptionRequest = {},
+) {
   const query = cancelEligiblePayments ? "?cancelEligiblePayments=true" : "";
-  return apiClient.delete<void>(`/v1/subscriptions/${subscriptionId}${query}`);
+  return apiClient.delete<void>(`/v1/subscriptions/${subscriptionId}${query}`, body);
 }
 
 /** 구독 이력 삭제 (Cancelled 상태인 구독만 가능) */

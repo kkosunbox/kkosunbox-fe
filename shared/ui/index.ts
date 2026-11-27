@@ -8,6 +8,7 @@ export type { BreedComboboxProps } from "./BreedCombobox";
 export { ModalProvider, useModal, openAlertModal, ModalShell } from "./modal";
 export type { ModalType, AlertModalOptions, AlertModalType } from "./modal";
 export { ChecklistRecommendModal, PlanChangeModal, ChecklistDeferModal, CouponIssuedModal } from "./custom-modals";
+export type { CancelReasonValue } from "./custom-modals";
 export { default as ButtonWithPawEffect } from "./ButtonWithPawEffect";
 export { default as CursorPaw } from "./CursorPaw";
 export { default as LoadingOverlay, LoadingOverlayProvider, useLoadingOverlay } from "./LoadingOverlay";

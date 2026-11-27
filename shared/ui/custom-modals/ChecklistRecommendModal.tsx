@@ -29,7 +29,7 @@ export default function ChecklistRecommendModal({ onClose, onConfirm, onDefer }:
           className="absolute top-6 right-6 flex items-center justify-center w-6 h-6 hover:opacity-70 transition-opacity"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M14.5 1.5L1.5 14.5M1.5 1.5L14.5 14.5" stroke="var(--color-modal-close)" strokeWidth="1.5" strokeLinecap="round" />
+            <path d="M14.5 1.5L1.5 14.5M1.5 1.5L14.5 14.5" stroke="var(--color-text-secondary)" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
         </button>
 
@@ -71,7 +71,7 @@ export default function ChecklistRecommendModal({ onClose, onConfirm, onDefer }:
         <button
           onClick={onDefer ?? onClose}
           className="mt-4 self-center text-[13px] font-medium leading-[16px] tracking-[-0.04em]
-                     text-[var(--color-modal-sub-action)] underline
+                     text-[var(--color-modal-link)] underline
                      hover:opacity-70 transition-opacity"
         >
           다음에 하기

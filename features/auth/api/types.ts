@@ -148,5 +148,8 @@ export interface UpdatePhoneRequest {
 }
 
 export interface WithdrawRequest {
+  /** 선택한 탈퇴 사유 */
   reason: string;
+  /** 추가 의견 (선택) */
+  reasonDetail?: string;
 }

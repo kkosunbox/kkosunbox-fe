@@ -42,7 +42,7 @@ export function useSubscriptionDetailSection({
   payments: SubscriptionPaymentDto[];
 }) {
   const router = useRouter();
-  const { openModal, openAlert } = useModal();
+  const { openModal, openAlert, openCancelReasonModal } = useModal();
   const { showLoading, hideLoading } = useLoadingOverlay();
   const [, startTransition] = useTransition();
   const [page, setPage] = useState(1);
@@ -114,11 +114,17 @@ export function useSubscriptionDetailSection({
     // 판정은 결제취소 버튼(RecordRow)과 반드시 같은 술어를 써야 한다.
     const hasCancellablePayment = payments.some(isPaymentCancelable);
 
-    const doCancel = (cancelEligiblePayments: boolean) => {
+    // 쉬어가기 버튼이 노출되는 조건(활성·예약 아님·쉬어가기 중 아님)과 맞춘다.
+    const canSuggestPause = isActive && !isScheduled && !subscription.isPaused;
+
+    const doCancel = (cancelEligiblePayments: boolean) => openCancelReasonModal(({ reason, detail }) => {
       showLoading("구독 해지를 처리하고 있습니다...");
       startTransition(async () => {
         try {
-          await cancelSubscription(subscription.id, cancelEligiblePayments || undefined);
+          await cancelSubscription(subscription.id, cancelEligiblePayments || undefined, {
+            cancelReason: reason,
+            cancelReasonDetail: detail,
+          });
           router.push("/mypage/subscription");
           router.refresh();
         } catch (err) {
@@ -127,7 +133,7 @@ export function useSubscriptionDetailSection({
           hideLoading();
         }
       });
-    };
+    }, { onPause: canSuggestPause ? openPauseConfirm : undefined });
 
     if (hasCancellablePayment) {
       openModal(
@@ -164,20 +170,24 @@ export function useSubscriptionDetailSection({
         },
       });
     } else {
-      openModal("subscription-pause", () => {
-        showLoading("쉬어가기를 적용하고 있습니다...");
-        startTransition(async () => {
-          try {
-            await pauseSubscription(subscription.id);
-            router.refresh();
-          } catch (err) {
-            openAlert({ title: getErrorMessage(err, "쉬어가기 처리 중 오류가 발생했습니다.") });
-          } finally {
-            hideLoading();
-          }
-        });
-      });
+      openPauseConfirm();
     }
+  }
+
+  function openPauseConfirm() {
+    openModal("subscription-pause", () => {
+      showLoading("쉬어가기를 적용하고 있습니다...");
+      startTransition(async () => {
+        try {
+          await pauseSubscription(subscription.id);
+          router.refresh();
+        } catch (err) {
+          openAlert({ title: getErrorMessage(err, "쉬어가기 처리 중 오류가 발생했습니다.") });
+        } finally {
+          hideLoading();
+        }
+      });
+    });
   }
 
   function handleCancelPayment(paymentId: number) {
@@ -196,11 +206,15 @@ export function useSubscriptionDetailSection({
           }
         });
       },
-      () => {
+      () => openCancelReasonModal(({ reason, detail }) => {
         showLoading("결제 취소 및 구독 해지를 처리하고 있습니다...");
         startTransition(async () => {
           try {
-            await cancelPayment(paymentId, { cancelSubscription: true });
+            await cancelPayment(paymentId, {
+              cancelSubscription: true,
+              cancelReason: reason,
+              cancelReasonDetail: detail,
+            });
             router.push("/mypage/subscription");
             router.refresh();
           } catch (err) {
@@ -209,7 +223,7 @@ export function useSubscriptionDetailSection({
             hideLoading();
           }
         });
-      },
+      }),
     );
   }
 

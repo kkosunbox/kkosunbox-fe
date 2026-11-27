@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/features/auth";
 import { withdraw } from "@/features/auth/api";
 import type { Profile } from "@/features/profile/api/types";
-import { WITHDRAWAL_REASON_MAX_LENGTH } from "@/shared/config/inputLimits";
+import { REASON_DETAIL_MAX_LENGTH } from "@/shared/config/inputLimits";
 import { getErrorMessage } from "@/shared/lib/api/errorMessages";
 import {
   FallbackAvatar,
@@ -90,20 +90,19 @@ export default function WithdrawConfirmSection({ profile }: WithdrawConfirmSecti
   const { showLoading, hideLoading } = useLoadingOverlay();
   const [isPending, startTransition] = useTransition();
   const [selectedReason, setSelectedReason] = useState<string | null>(null);
-  const [etcText, setEtcText] = useState("");
+  const [detail, setDetail] = useState("");
 
   const daysWithUs = profile?.createdAt ? daysSince(profile.createdAt) : null;
-  const isEtc = selectedReason === REASON_ETC;
-  const canSubmit = selectedReason !== null && (!isEtc || etcText.trim().length > 0);
+  const canSubmit = selectedReason !== null;
 
   function handleWithdraw() {
-    if (!canSubmit) return;
+    if (!selectedReason) return;
 
-    const reason = isEtc ? etcText.trim() : selectedReason!;
+    const reasonDetail = detail.trim() || undefined;
 
     startTransition(() => {
       showLoading();
-      void withdraw({ reason })
+      void withdraw({ reason: selectedReason, reasonDetail })
         .then(() => logout())
         .catch((error) => {
           openAlert({
@@ -192,21 +191,26 @@ export default function WithdrawConfirmSection({ profile }: WithdrawConfirmSecti
                 onChange={() => setSelectedReason(reason)}
               />
             ))}
-            {isEtc ? (
-              <div className="col-span-2 max-md:col-span-1">
-                <input
-                  type="text"
-                  value={etcText}
-                  onChange={(event) => setEtcText(event.target.value)}
-                  maxLength={WITHDRAWAL_REASON_MAX_LENGTH}
-                  placeholder="탈퇴 이유를 작성해주세요."
-                  className="h-10 w-full rounded-[8px] border border-[var(--color-text-muted)] bg-white px-4 text-body-13-m text-[var(--color-text)] outline-none placeholder:text-[var(--color-text-secondary)] focus:border-[var(--color-cta-button)]"
-                />
-                <p className="mt-1 text-right text-body-13-m text-[var(--color-text-secondary)]">
-                  {etcText.length}/{WITHDRAWAL_REASON_MAX_LENGTH}
-                </p>
-              </div>
-            ) : null}
+          </div>
+          <div className="mt-5">
+            <label
+              htmlFor="withdraw-reason-detail"
+              className="text-body-14-sb text-[var(--color-text)]"
+            >
+              한마디 더 남겨주세요 <span className="text-[var(--color-text-secondary)]">(선택)</span>
+            </label>
+            <textarea
+              id="withdraw-reason-detail"
+              value={detail}
+              onChange={(event) => setDetail(event.target.value)}
+              maxLength={REASON_DETAIL_MAX_LENGTH}
+              rows={4}
+              placeholder="불편하셨던 점이나 바라는 점을 자유롭게 적어주세요."
+              className="mt-2 w-full resize-none rounded-[8px] border border-[var(--color-text-muted)] bg-white px-4 py-3 text-body-13-m leading-[1.4] text-[var(--color-text)] outline-none placeholder:text-[var(--color-text-secondary)] focus:border-[var(--color-cta-button)]"
+            />
+            <p className="mt-1 text-right text-body-13-m text-[var(--color-text-secondary)]">
+              {detail.length}/{REASON_DETAIL_MAX_LENGTH}
+            </p>
           </div>
         </fieldset>
 

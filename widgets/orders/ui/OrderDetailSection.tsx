@@ -8,7 +8,7 @@ import OrderReviewAction from "./OrderReviewAction";
 import { cancelProductOrder, getProductOrderReceipt } from "@/features/product/api/productApi";
 import { cancelSubscription, getPaymentReceipt } from "@/features/subscription/api";
 import { getPackageTierBySlug, TIER_BOX_IMAGES, TIER_LABEL, type PackageTier } from "@/entities/package";
-import { PageHeaderBand, ShippingFeeWaiver, useModal } from "@/shared/ui";
+import { PageHeaderBand, ShippingFeeWaiver, useModal, type CancelReasonValue } from "@/shared/ui";
 import { getErrorMessage } from "@/shared/lib/api";
 import { formatKrwPrice } from "@/shared/lib/format";
 
@@ -41,7 +41,7 @@ function DeliveryProgress({ payment, showTrackingNumber = true }: { payment: Com
 
 export default function OrderDetailSection({ payment }: { payment: CombinedPaymentDto }) {
   const router = useRouter();
-  const { openAlert, openModal } = useModal();
+  const { openAlert, openModal, openCancelReasonModal } = useModal();
   const [busy, setBusy] = useState(false);
   const subscription = payment.orderType === "subscription";
   const address = payment.deliveryAddress;
@@ -78,11 +78,14 @@ export default function OrderDetailSection({ payment }: { payment: CombinedPayme
     } finally { setBusy(false); }
   }
 
-  async function cancelCurrentSubscription() {
+  async function cancelCurrentSubscription({ reason, detail }: CancelReasonValue) {
     if (!payment.subscriptionId || busy) return;
     setBusy(true);
     try {
-      await cancelSubscription(payment.subscriptionId);
+      await cancelSubscription(payment.subscriptionId, undefined, {
+        cancelReason: reason,
+        cancelReasonDetail: detail,
+      });
       router.push("/mypage/subscription");
       router.refresh();
     } catch (error) {
@@ -117,7 +120,7 @@ export default function OrderDetailSection({ payment }: { payment: CombinedPayme
           <div className="flex justify-between gap-4"><dt>결제방식</dt><dd>{payment.method ?? "-"}</dd></div>
         </dl></section>
       </div>
-      {subscription ? <button type="button" disabled={!payment.subscriptionId || busy} onClick={() => openModal("subscription-cancel", cancelCurrentSubscription)} className="mt-6 rounded-[6px] border border-[var(--color-text-muted)] px-5 py-2 text-body-14-m text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-light)] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "처리 중..." : "구독 취소"}</button> : <button type="button" disabled={!canCancel || busy} onClick={() => openAlert({ title: "주문을 취소하시겠어요?", description: "주문하신 상품 전체가 한 번에 취소되며,\n결제하신 수단으로 환불됩니다.", primaryLabel: "주문 취소", secondaryLabel: "돌아가기", onPrimary: cancelOrder })} className="mt-6 rounded-[6px] border border-[var(--color-text-muted)] px-5 py-2 text-body-14-m text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-light)] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "처리 중..." : "주문취소"}</button>}
+      {subscription ? <button type="button" disabled={!payment.subscriptionId || busy} onClick={() => openModal("subscription-cancel", () => openCancelReasonModal(cancelCurrentSubscription))} className="mt-6 rounded-[6px] border border-[var(--color-text-muted)] px-5 py-2 text-body-14-m text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-light)] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "처리 중..." : "구독 취소"}</button> : <button type="button" disabled={!canCancel || busy} onClick={() => openAlert({ title: "주문을 취소하시겠어요?", description: "주문하신 상품 전체가 한 번에 취소되며,\n결제하신 수단으로 환불됩니다.", primaryLabel: "주문 취소", secondaryLabel: "돌아가기", onPrimary: cancelOrder })} className="mt-6 rounded-[6px] border border-[var(--color-text-muted)] px-5 py-2 text-body-14-m text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-light)] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "처리 중..." : "주문취소"}</button>}
     </div>
   </div>;
 }

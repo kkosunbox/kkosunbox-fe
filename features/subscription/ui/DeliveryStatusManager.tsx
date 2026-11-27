@@ -277,7 +277,7 @@ export function DeliveryStatusManager({
   pageLimit,
 }: Props) {
   const router = useRouter();
-  const { openModal, openAlert } = useModal();
+  const { openModal, openAlert, openCancelReasonModal } = useModal();
   const { showLoading, hideLoading } = useLoadingOverlay();
   const [payments, setPayments] = useState(initialPayments);
   const [total, setTotal] = useState(initialTotal);
@@ -356,11 +356,15 @@ export function DeliveryStatusManager({
           }
         });
       },
-      () => {
+      () => openCancelReasonModal(({ reason, detail }) => {
         showLoading("결제 취소 및 구독 해지를 처리하고 있습니다...");
         startTransition(async () => {
           try {
-            await cancelPayment(paymentId, { cancelSubscription: true });
+            await cancelPayment(paymentId, {
+              cancelSubscription: true,
+              cancelReason: reason,
+              cancelReasonDetail: detail,
+            });
             router.push("/mypage/subscription");
             router.refresh();
           } catch (err) {
@@ -369,7 +373,7 @@ export function DeliveryStatusManager({
             hideLoading();
           }
         });
-      },
+      }),
     );
   }
 

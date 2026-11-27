@@ -220,6 +220,17 @@ export interface GetCouponInfoRequest {
 export interface CancelPaymentRequest {
   /** 구독도 함께 취소할지 여부 (기본 false) */
   cancelSubscription?: boolean;
+  /** 구독 해지 사유 (cancelSubscription=true일 때) */
+  cancelReason?: string;
+  /** 구독 해지 사유 추가 의견 (선택) */
+  cancelReasonDetail?: string;
+}
+
+export interface CancelSubscriptionRequest {
+  /** 구독 해지 사유 */
+  cancelReason?: string;
+  /** 구독 해지 사유 추가 의견 (선택) */
+  cancelReasonDetail?: string;
 }
 
 // ── 응답 ──────────────────────────────────────────────────────────

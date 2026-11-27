@@ -22,5 +22,5 @@ export const PET_NAME_MAX_LENGTH = 100;
 /** 반려견 품종(breed, 믹스견 커스텀 입력 포함) — 백엔드 varchar(100). */
 export const PET_BREED_MAX_LENGTH = 100;
 
-/** 탈퇴 사유 '기타' 자유 입력 — 백엔드 정책 없음, 한 줄 입력 UI 유지(길면 내부 스크롤) 기준 프론트 자체 상한. */
-export const WITHDRAWAL_REASON_MAX_LENGTH = 150;
+/** 탈퇴·구독 해지 사유의 '한마디 더'(선택 입력) — 백엔드 상한 500자. */
+export const REASON_DETAIL_MAX_LENGTH = 500;

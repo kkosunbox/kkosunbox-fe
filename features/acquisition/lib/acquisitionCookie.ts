@@ -89,6 +89,28 @@ function readUtm(searchParams: URLSearchParams): Partial<Acquisition> {
 }
 
 /**
+ * 문서 요청의 유입 정보(UTM·외부 referrer·랜딩 경로)를 읽는다.
+ * hasSignal은 UTM(utm_source) 또는 외부 referrer가 있는지 여부다.
+ */
+export function readLandingAcquisition(params: {
+  url: URL;
+  referer: string | null;
+}): { acquisition: Acquisition; hasSignal: boolean } {
+  const { url, referer } = params;
+  const utm = readUtm(url.searchParams);
+  const referrer = toExternalReferrer(referer, url.hostname.toLowerCase());
+  const hasSignal = Boolean(utm.utmSource) || Boolean(referrer);
+  return {
+    acquisition: {
+      ...(hasSignal ? utm : {}),
+      ...(referrer ? { referrer } : {}),
+      landingPath: clip(url.pathname, URL_MAX_LENGTH),
+    },
+    hasSignal,
+  };
+}
+
+/**
  * 문서 요청에서 저장할 유입 정보를 만든다. 쿠키를 갱신할 필요가 없으면 null.
  */
 export function resolveAcquisitionToStore(params: {
@@ -96,18 +118,9 @@ export function resolveAcquisitionToStore(params: {
   referer: string | null;
   hasStoredAcquisition: boolean;
 }): Acquisition | null {
-  const { url, referer, hasStoredAcquisition } = params;
-  const utm = readUtm(url.searchParams);
-  const referrer = toExternalReferrer(referer, url.hostname.toLowerCase());
-  const hasSignal = Boolean(utm.utmSource) || Boolean(referrer);
-
-  if (!hasSignal && hasStoredAcquisition) return null;
-
-  return {
-    ...(hasSignal ? utm : {}),
-    ...(referrer ? { referrer } : {}),
-    landingPath: clip(url.pathname, URL_MAX_LENGTH),
-  };
+  const { acquisition, hasSignal } = readLandingAcquisition(params);
+  if (!hasSignal && params.hasStoredAcquisition) return null;
+  return acquisition;
 }
 
 /** 쿠키 값을 파싱한다. 형식이 깨졌으면 null. */

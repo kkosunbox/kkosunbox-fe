@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, type NextFetchEvent } from "next/server";
 import { COOKIE_NAME } from "@/features/auth/lib/constants";
 import {
   INVITE_CODE_COOKIE,
@@ -10,8 +10,17 @@ import { PRODUCTION_HOST } from "@/shared/lib/seo";
 import {
   ACQUISITION_COOKIE,
   ACQUISITION_MAX_AGE_SEC,
-  resolveAcquisitionToStore,
+  VISITOR_COOKIE,
+  VISITOR_MAX_AGE_SEC,
+  VISIT_SESSION_COOKIE,
+  VISIT_SESSION_MAX_AGE_SEC,
+  isNewVisit,
+  readLandingAcquisition,
+  resolveVisitorId,
+  sendVisit,
+  visitSessionKey,
 } from "@/features/acquisition/lib";
+import { env } from "@/shared/config/env";
 
 /** 로그인 없이 접근 불가한 라우트 */
 const PROTECTED = ["/mypage", "/order"];
@@ -31,39 +40,93 @@ const DEV_ONLY_ROUTES = ["/test"];
 const AUTH_ONLY = new Set(["/login", "/register"]);
 const SOCIAL_REGISTER_ROUTE = "/register/social";
 
-export function proxy(request: NextRequest) {
+export function proxy(request: NextRequest, event: NextFetchEvent) {
   const response = routeRequest(request);
-  captureAcquisition(request, response);
+  trackGuestTraffic(request, response, event);
   return response;
 }
 
-/**
- * 가입 유입 경로(UTM·외부 referrer) 캡처 — 비로그인 사용자의 문서 요청에서만 기록한다.
- * RSC·prefetch 등 클라이언트 내비게이션 요청은 referrer가 자사 도메인이라 대상이 아니다.
- * 상세 정책: `features/acquisition/lib/acquisitionCookie.ts`
- */
-function captureAcquisition(request: NextRequest, response: NextResponse) {
-  if (request.method !== "GET" || request.cookies.has(COOKIE_NAME)) return;
-  const fetchDest = request.headers.get("sec-fetch-dest");
-  const isDocument = fetchDest
-    ? fetchDest === "document"
-    : (request.headers.get("accept") ?? "").includes("text/html") && !request.headers.has("rsc");
-  if (!isDocument) return;
+const TRACKING_COOKIE_OPTS = {
+  path: "/",
+  sameSite: "lax" as const,
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+};
 
-  const acquisition = resolveAcquisitionToStore({
+/**
+ * 비로그인 사용자의 유입 추적.
+ *  1. 가입 유입 경로(UTM·외부 referrer) 쿠키 저장 — 가입 시 서버 액션이 읽어 회원에 기록한다.
+ *  2. 비회원 방문 기록 — 새 방문이면 백엔드에 1건 보낸다 (리다이렉트 응답은 최종 요청에서 센다).
+ * 문서 요청만 대상이다. RSC·prefetch 등 클라이언트 내비게이션은 세션 쿠키만 연장한다.
+ * 상세 정책: `features/acquisition/lib/acquisitionCookie.ts`, `visitTracking.ts`
+ */
+function trackGuestTraffic(request: NextRequest, response: NextResponse, event: NextFetchEvent) {
+  if (request.method !== "GET" || request.cookies.has(COOKIE_NAME)) return;
+  if (!isDocumentRequest(request)) {
+    const storedSessionKey = request.cookies.get(VISIT_SESSION_COOKIE)?.value;
+    if (storedSessionKey) setVisitSessionCookie(response, storedSessionKey);
+    return;
+  }
+
+  const { acquisition, hasSignal } = readLandingAcquisition({
     url: request.nextUrl,
     referer: request.headers.get("referer"),
-    hasStoredAcquisition: request.cookies.has(ACQUISITION_COOKIE),
   });
-  if (!acquisition) return;
+  if (hasSignal || !request.cookies.has(ACQUISITION_COOKIE)) {
+    response.cookies.set(ACQUISITION_COOKIE, JSON.stringify(acquisition), {
+      ...TRACKING_COOKIE_OPTS,
+      maxAge: ACQUISITION_MAX_AGE_SEC,
+    });
+  }
 
-  response.cookies.set(ACQUISITION_COOKIE, JSON.stringify(acquisition), {
-    path: "/",
-    maxAge: ACQUISITION_MAX_AGE_SEC,
-    sameSite: "lax",
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+  if (isRedirect(response)) return;
+  recordVisitIfNew({ request, response, event, acquisition, hasSignal });
+}
+
+function recordVisitIfNew(params: {
+  request: NextRequest;
+  response: NextResponse;
+  event: NextFetchEvent;
+  acquisition: ReturnType<typeof readLandingAcquisition>["acquisition"];
+  hasSignal: boolean;
+}) {
+  const { request, response, event, acquisition, hasSignal } = params;
+  const storedSessionKey = request.cookies.get(VISIT_SESSION_COOKIE)?.value;
+  const sessionKey = visitSessionKey(acquisition, hasSignal);
+  setVisitSessionCookie(response, hasSignal ? sessionKey : (storedSessionKey ?? sessionKey));
+  if (!isNewVisit({ storedSessionKey, sessionKey, hasSignal })) return;
+
+  const { visitorId, isNew } = resolveVisitorId(request.cookies.get(VISITOR_COOKIE)?.value);
+  if (isNew) {
+    response.cookies.set(VISITOR_COOKIE, visitorId, { ...TRACKING_COOKIE_OPTS, maxAge: VISITOR_MAX_AGE_SEC });
+  }
+  event.waitUntil(
+    sendVisit({
+      apiUrl: env.apiUrl,
+      visitorId,
+      acquisition,
+      userAgent: request.headers.get("user-agent"),
+    }),
+  );
+}
+
+function setVisitSessionCookie(response: NextResponse, sessionKey: string) {
+  response.cookies.set(VISIT_SESSION_COOKIE, sessionKey, {
+    ...TRACKING_COOKIE_OPTS,
+    maxAge: VISIT_SESSION_MAX_AGE_SEC,
   });
+}
+
+function isDocumentRequest(request: NextRequest): boolean {
+  const purpose = request.headers.get("sec-purpose") ?? request.headers.get("purpose") ?? "";
+  if (purpose.includes("prefetch")) return false;
+  const fetchDest = request.headers.get("sec-fetch-dest");
+  if (fetchDest) return fetchDest === "document";
+  return (request.headers.get("accept") ?? "").includes("text/html") && !request.headers.has("rsc");
+}
+
+function isRedirect(response: NextResponse): boolean {
+  return response.status >= 300 && response.status < 400;
 }
 
 function routeRequest(request: NextRequest): NextResponse {

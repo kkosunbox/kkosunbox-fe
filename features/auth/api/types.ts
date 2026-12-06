@@ -1,3 +1,5 @@
+import type { Acquisition } from "@/features/acquisition/lib";
+
 // ── User ──────────────────────────────────────────────────────────
 
 export type UserStatus = "active" | "inactive" | "suspended";
@@ -60,6 +62,8 @@ export interface SignupRequest {
   isAllowMarketing: boolean;
   /** 가입 시 계정에 귀속할 추천인 코드. 없으면 생략한다. */
   referralCode?: string;
+  /** 가입 유입 경로 (UTM·외부 referrer). 빈 객체면 서버가 direct로 기록한다. */
+  acquisition?: Acquisition;
 }
 
 // API 스펙: 성공(200)이어도 accessToken / refreshToken / user 가 null 일 수 있음
@@ -140,6 +144,8 @@ export interface CompleteSignupRequest extends TermsRequest {
   phone: string;
   /** 소셜 가입 완료 시 계정에 귀속할 추천인 코드. 없으면 생략한다. */
   referralCode?: string;
+  /** 가입 유입 경로 (UTM·외부 referrer). 빈 객체면 서버가 direct로 기록한다. */
+  acquisition?: Acquisition;
 }
 
 export interface UpdatePhoneRequest {

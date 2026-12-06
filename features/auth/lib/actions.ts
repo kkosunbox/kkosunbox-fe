@@ -9,6 +9,7 @@ import type { AuthUser } from "../model/types";
 import { toAuthUser } from "./mapUser";
 import { getStoredInviteCodeFromServer } from "@/features/referral/lib/serverInviteCode";
 import { isValidInviteCode } from "@/features/referral/lib/inviteCodeCookie";
+import { getStoredAcquisitionFromServer } from "@/features/acquisition/lib/serverAcquisition";
 
 const COOKIE_OPTS = {
   httpOnly: true,
@@ -67,6 +68,7 @@ export async function signupAction(
 }> {
   try {
     const referralCode = await resolveSignupReferralCode(enteredReferralCode);
+    const acquisition = await getStoredAcquisitionFromServer();
     const data = await signupApi({
       emailVerifiedToken,
       password,
@@ -75,6 +77,7 @@ export async function signupAction(
       isAllowPrivacy,
       isAllowMarketing,
       ...(referralCode ? { referralCode } : {}),
+      acquisition,
     });
 
     // API 스펙상 200이어도 null 가능
@@ -109,6 +112,7 @@ export async function completeSignupAction(
     if (!token) return { error: "로그인 정보가 만료되었습니다. 다시 로그인해주세요." };
 
     const referralCode = await resolveSignupReferralCode(enteredReferralCode);
+    const acquisition = await getStoredAcquisitionFromServer();
     const data = await apiClient.post<User>(
       "/v1/auth/complete-signup",
       {
@@ -117,6 +121,7 @@ export async function completeSignupAction(
         isAllowMarketing,
         phone,
         ...(referralCode ? { referralCode } : {}),
+        acquisition,
       },
       { token, skipRefresh: true },
     );

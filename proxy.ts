@@ -7,6 +7,11 @@ import {
   isValidInviteCode,
 } from "@/features/referral/lib";
 import { PRODUCTION_HOST } from "@/shared/lib/seo";
+import {
+  ACQUISITION_COOKIE,
+  ACQUISITION_MAX_AGE_SEC,
+  resolveAcquisitionToStore,
+} from "@/features/acquisition/lib";
 
 /** 로그인 없이 접근 불가한 라우트 */
 const PROTECTED = ["/mypage", "/order"];
@@ -27,6 +32,41 @@ const AUTH_ONLY = new Set(["/login", "/register"]);
 const SOCIAL_REGISTER_ROUTE = "/register/social";
 
 export function proxy(request: NextRequest) {
+  const response = routeRequest(request);
+  captureAcquisition(request, response);
+  return response;
+}
+
+/**
+ * 가입 유입 경로(UTM·외부 referrer) 캡처 — 비로그인 사용자의 문서 요청에서만 기록한다.
+ * RSC·prefetch 등 클라이언트 내비게이션 요청은 referrer가 자사 도메인이라 대상이 아니다.
+ * 상세 정책: `features/acquisition/lib/acquisitionCookie.ts`
+ */
+function captureAcquisition(request: NextRequest, response: NextResponse) {
+  if (request.method !== "GET" || request.cookies.has(COOKIE_NAME)) return;
+  const fetchDest = request.headers.get("sec-fetch-dest");
+  const isDocument = fetchDest
+    ? fetchDest === "document"
+    : (request.headers.get("accept") ?? "").includes("text/html") && !request.headers.has("rsc");
+  if (!isDocument) return;
+
+  const acquisition = resolveAcquisitionToStore({
+    url: request.nextUrl,
+    referer: request.headers.get("referer"),
+    hasStoredAcquisition: request.cookies.has(ACQUISITION_COOKIE),
+  });
+  if (!acquisition) return;
+
+  response.cookies.set(ACQUISITION_COOKIE, JSON.stringify(acquisition), {
+    path: "/",
+    maxAge: ACQUISITION_MAX_AGE_SEC,
+    sameSite: "lax",
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+  });
+}
+
+function routeRequest(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
   const isProductionHost = request.nextUrl.hostname === PRODUCTION_HOST;
   const token = request.cookies.get(COOKIE_NAME)?.value;

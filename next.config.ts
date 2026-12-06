@@ -24,6 +24,13 @@ const nextConfig: NextConfig = {
         destination: "/r/:slug",
         permanent: true,
       },
+      {
+        // 유튜브 채널 프로필 링크 — UTM을 붙여 홈으로 보내 가입 유입 경로(youtube)로 기록한다.
+        // 링크 대상이 바뀔 수 있어 영구 리다이렉트로 캐시되지 않게 한다.
+        source: "/yt",
+        destination: "/?utm_source=youtube&utm_medium=social&utm_content=profile",
+        permanent: false,
+      },
     ];
   },
 };

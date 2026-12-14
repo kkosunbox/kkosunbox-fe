@@ -25,6 +25,14 @@ const COMPANY_INFO_LINES = [
   "Gimpo-si, Gyeonggi-do, Republic of Korea",
 ] as const;
 
+/** 모바일 푸터용 — 같은 사업자 정보를 항목별로 나눠 좌측 정렬 표로 보여준다. */
+const MOBILE_COMPANY_NAME = "PetBridge Core Co. Ltd.";
+const MOBILE_COMPANY_ROWS = [
+  { label: "Business No.", value: "355-87-03780" },
+  { label: "CEO", value: "Jin-yeong Oh" },
+  { label: "Address", value: "#508-38, 5F, Ace Plaza, 288-31, Gimpohangang 11-ro, Gimpo-si, Gyeonggi-do, Republic of Korea" },
+] as const;
+
 const CONTACT_PHONE = {
   label: "Contact",
   number: "050-6665-2416",
@@ -82,48 +90,20 @@ export default function FooterSection() {
   return (
     <footer className="bg-[var(--color-footer-bg)] text-[var(--color-footer-text)]" aria-label="Site footer">
 
-      {/* ── 모바일 레이아웃 ── */}
-      <div className="max-md:flex max-md:flex-col md:hidden lg:hidden px-6 py-8">
-        <p className="text-center text-caption-12-m leading-[1.8] text-[var(--color-footer-text)]">
-          {COMPANY_INFO_LINES.map((line, idx) => (
-            <Fragment key={line}>
-              {idx > 0 && <br />}
-              {line}
-            </Fragment>
-          ))}
-        </p>
-        <p className="mt-2 text-center text-caption-12-m leading-[1.8] text-[var(--color-footer-text)]">
-          {CONTACT_PHONE.label}: <a href={CONTACT_PHONE.href} className="transition-opacity hover:opacity-80">{CONTACT_PHONE.number}</a>
-          <br />
-          {CONTACT_EMAIL.label}: <a href={CONTACT_EMAIL.href} className="transition-opacity hover:opacity-80">{CONTACT_EMAIL.address}</a>
-        </p>
-        <div className="mt-6 border-t border-[var(--color-footer-divider)] pt-5 flex flex-col items-center gap-2">
-          <nav className="flex items-center" aria-label="Footer policy and support links">
-            {FOOTER_LINKS.map((item, idx) => (
-              <Fragment key={item.href}>
-                {idx > 0 && (
-                  <span aria-hidden="true" className="mx-1 text-[var(--color-footer-text)]">|</span>
-                )}
-                <Link
-                  href={resolveFooterHref(item)}
-                  className="text-caption-12-m text-[var(--color-footer-text)] transition-opacity hover:opacity-80"
-                >
-                  {item.label}
-                </Link>
-              </Fragment>
-            ))}
-          </nav>
-          <p className="text-caption-12-m text-[var(--color-footer-text)]">
-            Copyright © Kkosunbox {year}. All rights reserved.
-          </p>
-          <div className="flex items-center gap-2">
+      {/* ── 모바일 레이아웃 — 좌측 정렬, 항목별 한 줄 ── */}
+      <div className="max-md:flex max-md:flex-col md:hidden lg:hidden px-6 pt-7 pb-8">
+        <div className="flex items-center justify-between">
+          <Link href="/" aria-label="Kkosunbox home">
+            <Image src={logoMono} alt="" width={LOGO_W} height={LOGO_H} className="h-[28px] w-[88px]" />
+          </Link>
+          <div className="-mr-2 flex items-center">
             {SOCIAL_LINKS.map((social) => (
               <a
                 key={social.label}
                 href={social.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center transition-opacity hover:opacity-80 [&>svg]:w-5 [&>svg]:h-5"
+                className="flex h-9 w-9 items-center justify-center transition-opacity hover:opacity-80 [&>svg]:h-7 [&>svg]:w-7"
                 aria-label={social.label}
               >
                 {social.icon}
@@ -131,6 +111,33 @@ export default function FooterSection() {
             ))}
           </div>
         </div>
+        <p className="mt-5 text-caption-12-sb text-[var(--color-footer-text)]">{MOBILE_COMPANY_NAME}</p>
+        <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-body-12-r tracking-[-0.02em] text-[var(--color-footer-text)]">
+          {MOBILE_COMPANY_ROWS.map((row) => (
+            <Fragment key={row.label}>
+              <dt className="opacity-80">{row.label}</dt>
+              <dd>{row.value}</dd>
+            </Fragment>
+          ))}
+          <dt className="opacity-80">{CONTACT_PHONE.label}</dt>
+          <dd><a href={CONTACT_PHONE.href} className="transition-opacity hover:opacity-80">{CONTACT_PHONE.number}</a></dd>
+          <dt className="opacity-80">{CONTACT_EMAIL.label}</dt>
+          <dd><a href={CONTACT_EMAIL.href} className="break-all transition-opacity hover:opacity-80">{CONTACT_EMAIL.address}</a></dd>
+        </dl>
+        <nav className="mt-6 flex flex-wrap gap-x-5 gap-y-1 border-t border-[var(--color-footer-divider)] pt-4" aria-label="Footer policy and support links">
+          {FOOTER_LINKS.map((item) => (
+            <Link
+              key={item.href}
+              href={resolveFooterHref(item)}
+              className="text-caption-12-sb text-[var(--color-footer-text)] transition-opacity hover:opacity-80"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+        <p className="mt-2 text-body-12-r text-[var(--color-footer-text)] opacity-80">
+          Copyright © Kkosunbox {year}. All rights reserved.
+        </p>
       </div>
 
       {/* ── 데스크톱 레이아웃 ── */}

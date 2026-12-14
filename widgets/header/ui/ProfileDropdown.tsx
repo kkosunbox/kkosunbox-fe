@@ -75,7 +75,7 @@ export function ProfileDropdown({
   };
 
   return (
-    <div className="absolute right-0 top-[calc(100%+35px)] z-50 w-72 rounded-[10px] bg-white shadow-[0px_18px_28px_rgba(9,30,66,0.1)] overflow-hidden">
+    <div className="absolute right-0 max-md:top-[calc(100%+16px)] md:top-[calc(100%+35px)] z-50 w-72 rounded-[10px] bg-white shadow-[0px_18px_28px_rgba(9,30,66,0.1)] overflow-hidden">
       <div className="flex flex-col pb-[6px]">
         {/* 프로필 헤더 */}
         <div className="flex h-[90px] items-center gap-[14px] rounded-[10px_10px_0_0] bg-[var(--color-profile-menu-surface)] px-5">

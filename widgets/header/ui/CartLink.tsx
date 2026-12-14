@@ -31,7 +31,7 @@ export function CartLink({ count, isSolid }: CartLinkProps) {
       className={`relative flex items-center justify-center transition-colors duration-300 ${
         isSolid
           ? "text-[var(--color-header-icon)] hover:text-primary"
-          : "text-white hover:text-white/80"
+          : "max-md:text-[var(--color-header-icon)] md:text-white md:hover:text-white/80"
       }`}
     >
       <CartIcon />

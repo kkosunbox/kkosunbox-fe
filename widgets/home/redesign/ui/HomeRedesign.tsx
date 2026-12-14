@@ -3,14 +3,19 @@
 /* eslint-disable @next/next/no-img-element -- 상품 이미지는 API가 제공하는 동적 URL이다. */
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@/features/auth";
+import { getCartGateway } from "@/features/cart";
+import { notifyCartUpdated } from "@/features/cart/lib/events";
 import { getSubscriptionPlans, type SubscriptionPlanDto } from "@/features/subscription/api";
 import { useReferral } from "@/features/referral/model";
 import { getProductCategories, getProducts, type ProductCategoryDto, type ProductDto } from "@/features/product/api";
 import { getProductDetailPath } from "@/features/product/lib/productPath";
 import { PackageShowcaseSection } from "@/widgets/package-plans";
 import { formatKrwPrice } from "@/shared/lib/format";
-import { openKakaoChannelChat } from "@/shared/ui";
+import { openKakaoChannelChat, useModal } from "@/shared/ui";
+import { getErrorMessage } from "@/shared/lib/api";
 import { HIGH_IMAGE_QUALITY } from "@/shared/config/imageQuality";
 import { FAQ_ITEMS } from "@/shared/config/faqItems";
 import logo from "@/shared/assets/logo-main.svg";
@@ -26,8 +31,11 @@ import salmonYogurtBall from "../assets/product-salmon-yogurt-ball.png";
 import kkomiChips from "../assets/product-kkomi-chips.png";
 import beefMeal from "../assets/product-beef-meal.png";
 import duckYogurtBall from "../assets/product-duck-yogurt-ball.png";
+import mobileBrandStory from "../assets/mobile-brand-story.jpg";
+import cartAdd from "../assets/mobile-cart-add.svg";
 import styles from "./HomeRedesign.module.css";
 import ReviewsSection from "./HomeReviews";
+import HomeMobileTop from "./HomeMobileTop";
 import "@/shared/config/homeRedesignTokens.css";
 
 const STEPS = [
@@ -53,10 +61,14 @@ function ProductArrow({ direction }: { direction: "left" | "right" }) {
 }
 
 function BrandStorySection() {
-  return <section className={styles.story} aria-labelledby="brand-story-title"><div className={`${styles.container} ${styles.storyGrid}`}>
+  return <section className={styles.story} aria-labelledby="brand-story-title">
+    {/* 모바일(<768px) 전용 배경 사진 — 상단 흰색 페이드가 합성된 이미지다. (Figma 6394:18247) */}
+    <div className={styles.storyMobileBackdrop} aria-hidden="true"><Image src={mobileBrandStory} alt="" fill quality={HIGH_IMAGE_QUALITY} sizes="(min-width: 768px) 1px, 100vw" /></div>
+    <div className={`${styles.container} ${styles.storyGrid}`}>
     <div><h2 id="brand-story-title" className={styles.heading}><span>매일 먹는 간식이니까</span><br />더 꼼꼼하게 생각했습니다.</h2>
-      <p className={styles.storyDescription}>꼬순박스를 만드는 우리도 같은 보호자입니다. 잘 먹는 것도 중요하지만,<br className={styles.desktopSentenceBreak} />{" "}어떤 재료로 어떻게 만들었는지도 중요하다는 걸 잘 알고 있습니다.<br /><br />그래서 맛은 물론, 원료와 영양까지 꼼꼼하게 살펴 우리 강아지에게 안심하고 줄 수 있는 간식을 만듭니다.</p>
-      <Link href="/about" className={`${styles.outlineButton} ${styles.storyButton}`}>꼬순박스 이야기</Link></div>
+      <p className={`${styles.storyDescription} ${styles.mobileOnly}`}>꼬순박스를 만드는 우리도 같은 보호자입니다.<br />잘 먹는 것도 중요하지만, 어떤 재료로 만들었는지도 중요합니다. 그래서 맛은 물론, 원료와 영양까지 꼼꼼하게 살펴 우리 강아지에게 안심하고 줄 수 있는 간식을 만듭니다.</p>
+      <p className={`${styles.storyDescription} ${styles.desktopOnly}`}>꼬순박스를 만드는 우리도 같은 보호자입니다. 잘 먹는 것도 중요하지만,<br className={styles.desktopSentenceBreak} />{" "}어떤 재료로 어떻게 만들었는지도 중요하다는 걸 잘 알고 있습니다.<br /><br />그래서 맛은 물론, 원료와 영양까지 꼼꼼하게 살펴 우리 강아지에게 안심하고 줄 수 있는 간식을 만듭니다.</p>
+      <Link href="/about" className={`${styles.outlineButton} ${styles.storyButton}`}><span className={styles.desktopOnly}>꼬순박스 이야기</span><span className={styles.mobileOnly}>꼬순박스 소개</span></Link></div>
     <figure className={styles.storyVisual}>
       <Image src={brandStoryPackage} alt="꼬순박스 스탠다드 패키지와 수제간식 구성" quality={HIGH_IMAGE_QUALITY} className={styles.storyImage} sizes="(min-width: 1288px) 586px, (min-width: 1200px) 46vw, (min-width: 768px) 586px, calc(100vw - 48px)" />
       <figcaption className={styles.storyCaption}><strong>꼬순박스, 먹여보면 다릅니다.</strong><span>스탠다드 패키지 구성</span></figcaption>
@@ -73,6 +85,20 @@ function SubscriptionStepsSection() {
 }
 function ProductShowcaseSection({ products, categories, loading, error }: { products: ProductDto[]; categories: ProductCategoryDto[]; loading: boolean; error: boolean }) {
   const [categoryId, setCategoryId] = useState<number | null>(null); const [start, setStart] = useState(0);
+  const router = useRouter(); const { isLoggedIn } = useAuth(); const { openAlert } = useModal();
+  const [addingId, setAddingId] = useState<number | null>(null); const adding = useRef(false);
+  /** 모바일 빠른 담기 — 1개를 담고 스토어로 이동한다. */
+  async function quickAdd(productId: number) {
+    if (adding.current) return;
+    adding.current = true; setAddingId(productId);
+    try {
+      await getCartGateway(isLoggedIn).add(productId, 1);
+      notifyCartUpdated();
+      router.push("/products");
+    } catch (cause) {
+      openAlert({ title: getErrorMessage(cause, "내 패키지에 담지 못했습니다.") });
+    } finally { adding.current = false; setAddingId(null); }
+  }
   const filtered = useMemo(() => {
     const matching = products.filter(product => categoryId === null || product.categoryId === categoryId);
     const rank = (name: string) => { const index = PRODUCT_ART.findIndex(art => art.matches.test(name)); return index < 0 ? PRODUCT_ART.length : index; };
@@ -84,7 +110,7 @@ function ProductShowcaseSection({ products, categories, loading, error }: { prod
     Math.floor((filtered.length - 1) / PRODUCT_PAGE_SIZE) * PRODUCT_PAGE_SIZE,
   );
   return <section className={styles.products} aria-labelledby="products-title"><div className={styles.container}>
-    <Link href="/products" className={styles.productBanner}><span>첫 만남은 가볍게, <strong>꼬순박스를 단품으로 만나보기</strong></span><Image src={coupon} alt="" width={217} height={77} /></Link>
+    <Link href="/products" className={styles.productBanner}><span>첫 만남은 가볍게, <strong><b>꼬순박스를 단품</b>으로 만나보기</strong></span><Image src={coupon} alt="" width={217} height={77} /></Link>
     <h2 id="products-title" className={styles.heading}><span>마음에 드는 간식만</span> 골라서 만나보세요.</h2><p className={styles.productDescription}>꼬순박스에서 만나보던 수제 간식을 원하는 제품만 골라 단품으로 만나보세요.</p>
     <div className={styles.tabs} role="group" aria-label="상품 카테고리">{[{ id: null, name: "전체" }, ...categories].map(item => <button key={item.id ?? "all"} type="button" aria-pressed={categoryId === item.id} onClick={() => { setCategoryId(item.id); setStart(0); }}>{item.name}</button>)}</div>
     <div className={styles.productCarousel}>
@@ -102,13 +128,17 @@ function ProductShowcaseSection({ products, categories, loading, error }: { prod
             <span className={styles.productReviewCount}>리뷰 {product.reviewCount.toLocaleString("ko-KR")}건</span>
           </div>
         ) : null;
-        return unavailable ? <article key={product.id}>{content}{rating}</article> : <Link key={product.id} href={getProductDetailPath(product.id)}>{content}{rating}</Link>;
+        return <div key={product.id} className={styles.productItem}>
+          {unavailable ? <article>{content}{rating}</article> : <Link href={getProductDetailPath(product.id)}>{content}{rating}</Link>}
+          {!unavailable && <div className={styles.productCartLayer}><button type="button" aria-label={`${product.name} 내 패키지에 담기`} disabled={addingId !== null} onClick={() => void quickAdd(product.id)}><Image src={cartAdd} alt="" width={20} height={20} /></button></div>}
+        </div>;
       }) : <p className={styles.empty}>{error ? "상품 정보를 불러오지 못했습니다." : "해당 카테고리에 판매 중인 상품이 없습니다."} <Link href="/products">스토어에서 확인하기</Link></p>}</div>
       <nav className={styles.productControls} aria-label="단품 상품 페이지">
         <button type="button" aria-label="이전 상품 페이지" disabled={start === 0} onClick={() => setStart(value => Math.max(0, value - PRODUCT_PAGE_SIZE))}><ProductArrow direction="left" /></button>
         <button type="button" aria-label="다음 상품 페이지" disabled={start >= lastPageStart} onClick={() => setStart(value => Math.min(lastPageStart, value + PRODUCT_PAGE_SIZE))}><ProductArrow direction="right" /></button>
       </nav>
     </div>
+    <Link href="/products" className={`${styles.outlineButton} ${styles.productMore}`}>스토어 더보기</Link>
   </div></section>;
 }
 function FaqSection() {
@@ -138,5 +168,5 @@ export default function HomeRedesign() {
     ]).then(([productsResult, categories]) => { if (alive) { setProducts(productsResult.products); setProductCategories(categories); setProductsError(productsResult.failed); } }).finally(() => { if (alive) setProductsLoading(false); });
     return () => { alive = false; };
   }, []);
-  return <div className={styles.home}><BrandStorySection /><SubscriptionStepsSection /><ReviewsSection plans={plans} /><PackageShowcaseSection plans={plans} loading={plansLoading} error={plansError} /><ProductShowcaseSection products={products} categories={productCategories} loading={productsLoading} error={productsError} /><FaqSection /></div>;
+  return <div className={styles.home}><HomeMobileTop /><BrandStorySection /><div className={styles.desktopOnly}><SubscriptionStepsSection /></div><ReviewsSection plans={plans} /><div className={styles.desktopOnly}><PackageShowcaseSection plans={plans} loading={plansLoading} error={plansError} /></div><ProductShowcaseSection products={products} categories={productCategories} loading={productsLoading} error={productsError} /><FaqSection /></div>;
 }

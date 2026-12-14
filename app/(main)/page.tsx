@@ -30,13 +30,14 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <div className="pt-[var(--banner-height)]">
+    // 새 디자인의 모바일(<768px)은 영상 히어로 없이 흰색 헤더 아래에서 바로 시작한다.
+    <div className={HOME_REDESIGN_ENABLED ? "max-md:pt-[var(--header-offset)] md:pt-[var(--banner-height)]" : "pt-[var(--banner-height)]"}>
       {/* 페이지 단일 시맨틱 h1 — Hero가 이미지 헤딩이라 검색엔진/스크린리더용 텍스트 제목을 제공한다. */}
       <h1 className="sr-only">
         꼬순박스 — 100% 국내산 휴먼그레이드 강아지 수제간식 정기구독
       </h1>
       <DeliveryReviewPrompt />
-      <div className="relative z-0">
+      <div className={`relative z-0 ${HOME_REDESIGN_ENABLED ? "max-md:hidden" : ""}`}>
         <HomeHero />
       </div>
       <div id="home-content" className="relative z-[1] scroll-mt-[var(--header-height)]">

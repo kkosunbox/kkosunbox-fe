@@ -13,6 +13,7 @@ import { HeaderBanner } from "./HeaderBanner";
 import { ProfileThumbnail } from "./ProfileThumbnail";
 import { ProfileDropdown } from "./ProfileDropdown";
 import { MobileDrawer } from "./MobileDrawer";
+import { MobileTabNav } from "./MobileTabNav";
 import { CartLink } from "./CartLink";
 import { LogoWhiteIcon } from "./icons";
 import { isTransparentRoute } from "@/shared/config/headerVariants";
@@ -72,26 +73,26 @@ export default function Header() {
 
       {/* 흰색 헤더 전용: 하단 그라데이션 separator */}
       <div
-        className={`fixed inset-x-0 max-md:top-[114px] md:top-[110px] z-[49] h-6 pointer-events-none transition-[opacity,transform] duration-[225ms] ${isBannerCollapsed ? "max-md:-translate-y-[34px] md:-translate-y-[30px]" : ""} ${isSolid ? "opacity-100" : "opacity-0"}`}
+        className={`fixed inset-x-0 top-[110px] z-[49] h-6 max-md:hidden pointer-events-none transition-[opacity,transform] duration-[225ms] ${isBannerCollapsed ? "-translate-y-[30px]" : ""} ${isSolid ? "opacity-100" : "opacity-0"}`}
         style={{ background: "var(--gradient-header-separator)" }}
         aria-hidden="true"
       />
 
       <nav
-        className={`fixed inset-x-0 max-md:top-[34px] md:top-[30px] z-50 h-[var(--header-height)] transition-[background-color,transform] duration-[225ms] ${isBannerCollapsed ? "max-md:-translate-y-[34px] md:-translate-y-[30px]" : ""} ${isSolid ? "bg-white" : "bg-transparent"}`}
+        className={`fixed inset-x-0 top-[30px] z-50 h-[var(--header-height)] transition-[background-color,transform] duration-[225ms] ${isBannerCollapsed ? "-translate-y-[30px]" : ""} ${isSolid ? "bg-white" : "max-md:bg-white md:bg-transparent"}`}
         onMouseEnter={() => { if (window.matchMedia("(hover: hover)").matches) setIsHovered(true); }}
         onMouseLeave={() => setIsHovered(false)}
       >
-        {/* 투명 헤더 전용: 헤더 배경 그라디언트 */}
+        {/* 투명 헤더 전용: 헤더 배경 그라디언트 — 모바일은 항상 흰색 헤더라 쓰지 않는다 */}
         <div
-          className={`absolute inset-0 z-[-1] pointer-events-none transition-opacity duration-300 ${isSolid ? "opacity-0" : "opacity-100"}`}
+          className={`absolute inset-0 z-[-1] max-md:hidden pointer-events-none transition-opacity duration-300 ${isSolid ? "opacity-0" : "opacity-100"}`}
           style={{ background: "var(--gradient-header-overlay)", backdropFilter: "none" }}
           aria-hidden="true"
         />
-        <div className="mx-auto flex h-full items-center justify-between max-md:w-full max-md:px-6 md:max-lg:w-full md:max-lg:px-5 lg:w-[calc(100%_-_80px)] lg:max-w-[1240px]">
+        <div className="mx-auto flex max-md:h-[55px] md:h-full items-center justify-between max-md:w-full max-md:px-6 md:max-lg:w-full md:max-lg:px-5 lg:w-[calc(100%_-_80px)] lg:max-w-[1240px]">
           <div className="flex items-center gap-3">
             <button
-              className="max-md:flex md:flex lg:hidden items-center justify-center"
+              className="max-md:hidden md:flex lg:hidden items-center justify-center"
               onClick={() => setIsMenuOpen(true)}
               aria-label="메뉴 열기"
               aria-expanded={isMenuOpen}
@@ -101,10 +102,9 @@ export default function Header() {
               </svg>
             </button>
             <Link href="/" aria-label="꼬순박스 홈" className="inline-flex items-center">
-              {isSolid
-                ? <Image src={logoMain} alt="꼬순박스 로고" className="h-auto max-h-[28px] w-auto object-contain" priority />
-                : <LogoWhiteIcon />
-              }
+              {/* 모바일은 투명 라우트에서도 흰색 헤더라 컬러 로고를 쓴다 */}
+              <Image src={logoMain} alt="꼬순박스 로고" className={`h-auto max-h-[28px] w-auto object-contain ${isSolid ? "" : "md:hidden"}`} priority />
+              {!isSolid && <span className="max-md:hidden"><LogoWhiteIcon /></span>}
             </Link>
           </div>
 
@@ -121,7 +121,7 @@ export default function Header() {
             <Link href="/support" className={`max-md:hidden md:hidden lg:block text-body-14-b transition-colors duration-300 ${isSolid ? "text-[var(--color-text)] hover:text-primary" : "text-white hover:text-white/80"}`}>
               고객센터
             </Link>
-            <div className="flex items-center gap-7">
+            <div className="flex items-center max-md:gap-4 md:gap-7">
               <CartLink count={cartCount} isSolid={isSolid} />
               {isAuthLoading ? (
                 <div className="h-8 w-8 rounded-full bg-[var(--color-secondary)] animate-pulse" />
@@ -155,6 +155,7 @@ export default function Header() {
             </div>
           </div>
         </div>
+        <MobileTabNav pathname={pathname} />
       </nav>
 
       <MobileDrawer

@@ -18,6 +18,9 @@ export default function HeroSection() {
   const [videoReady, setVideoReady] = useState(false);
   const [posterLoaded, setPosterLoaded] = useState(false);
   const posterRef = useRef<HTMLImageElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  // 히어로가 display:none 으로 숨겨진 화면(새 디자인 모바일)에서는 영상을 내려받지 않는다.
+  const [isDisplayed, setIsDisplayed] = useState(false);
   const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
   const currentVideo = HOME_HERO_VIDEOS[currentVideoIndex];
 
@@ -31,8 +34,16 @@ export default function HeroSection() {
     }
   }, []);
 
+  useEffect(() => {
+    const update = () => setIsDisplayed((sectionRef.current?.getClientRects().length ?? 0) > 0);
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
       aria-label="꼬순박스 소개 영상"
       className="relative h-[590px] overflow-hidden bg-black md:h-[630px] lg:h-[670px] xl:h-[710px]"
     >
@@ -50,7 +61,7 @@ export default function HeroSection() {
           Lighthouse 실측). preload="metadata"는 autoPlay가 무력화하므로, video 엘리먼트
           자체를 포스터 로드 완료 후에만 마운트해 리소스 선택 알고리즘이 그 시점에야
           돌게 한다 — <source>만 나중에 끼워 넣으면 브라우저가 다시 스캔하지 않는다. */}
-      {posterLoaded && (
+      {posterLoaded && isDisplayed && (
         <video
           key={currentVideo.src}
           className={`absolute inset-0 h-full w-full scale-[1.06] object-cover object-[center_52%] transition-opacity duration-700 ${videoReady ? "opacity-100" : "opacity-0"}`}

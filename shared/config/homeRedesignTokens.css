@@ -5,4 +5,11 @@
   --color-home-package-floor: #F6F2ED;
   --color-home-faq-bg: #F6F6F6;
   --color-home-faq-active: #FFE3C6;
+  /* Figma 6394:16519 — 모바일 홈 패키지 캐러셀 */
+  --color-home-carousel-premium: #F29435;
+  --color-home-carousel-basic: #A3A970;
+  --color-home-carousel-standard: #7998C3;
+  --color-home-carousel-dot: #CFCFCF;
+  --color-home-carousel-dot-active: #43270B;
+  --color-home-banner-highlight: #FFC363;
 }

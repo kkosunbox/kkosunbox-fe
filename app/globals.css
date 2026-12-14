@@ -383,9 +383,9 @@
   --breakpoint-xl: 90rem;      /* 1440px — 와이드 데스크탑 시작 */
 }
 
-/* 모바일(<768px)에서 배너 높이 오버라이드 — 여기 한 줄만 바꾸면 전체 오프셋이 자동 갱신 */
+/* 모바일(<768px) 헤더 = 로고 행 55px + 탭 메뉴 41px — 여기 한 줄만 바꾸면 전체 오프셋이 자동 갱신 */
 @media (max-width: 47.9375rem) {
-  :root { --banner-height: 34px; }
+  :root { --header-height: 96px; }
 }
 
 /*
@@ -417,6 +417,12 @@
   --color-home-package-floor: var(--color-home-package-floor);
   --color-home-faq-bg: var(--color-home-faq-bg);
   --color-home-faq-active: var(--color-home-faq-active);
+  --color-home-carousel-premium: var(--color-home-carousel-premium);
+  --color-home-carousel-basic: var(--color-home-carousel-basic);
+  --color-home-carousel-standard: var(--color-home-carousel-standard);
+  --color-home-carousel-dot: var(--color-home-carousel-dot);
+  --color-home-carousel-dot-active: var(--color-home-carousel-dot-active);
+  --color-home-banner-highlight: var(--color-home-banner-highlight);
   --color-background: var(--color-background);
   --color-foreground: var(--color-text);
 

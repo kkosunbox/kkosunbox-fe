@@ -356,6 +356,12 @@
 | `--color-home-package-floor` | `#F6F2ED` | 패키지 사진 아래 그라디언트 |
 | `--color-home-faq-bg` | `#F6F6F6` | FAQ 섹션 배경 |
 | `--color-home-faq-active` | `#FFE3C6` | 펼친 FAQ 배경 |
+| `--color-home-carousel-premium` | `#F29435` | 모바일 홈 캐러셀 프리미엄 카드 하단 그라디언트 |
+| `--color-home-carousel-basic` | `#A3A970` | 모바일 홈 캐러셀 베이직 카드 하단 그라디언트 |
+| `--color-home-carousel-standard` | `#7998C3` | 모바일 홈 캐러셀 스탠다드 카드 하단 그라디언트 |
+| `--color-home-carousel-dot` | `#CFCFCF` | 모바일 홈 캐러셀 비활성 점 |
+| `--color-home-carousel-dot-active` | `#43270B` | 모바일 홈 캐러셀 활성 점 |
+| `--color-home-banner-highlight` | `#FFC363` | 모바일 단품 배너 강조 문구 |
 
 제목 강조와 구독 섹션은 기존 `--color-text-discount`(`#EC7700`)를 재사용한다. 기존 후기 섹션 및 공용 푸터 토큰은 변경하지 않는다.
 

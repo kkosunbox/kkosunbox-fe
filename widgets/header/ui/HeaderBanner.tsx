@@ -5,7 +5,7 @@ export function HeaderBanner({ isBannerCollapsed }: { isBannerCollapsed: boolean
     <Link
       href="/subscribe?tier=Standard"
       aria-label="꼬순박스 정기구독 15프로 할인 안내"
-      className={`fixed inset-x-0 top-0 z-[51] flex h-[30px] max-md:h-[34px] items-center justify-center bg-[var(--color-banner-bg)] transition-[opacity,transform] duration-[225ms] hover:opacity-90 active:opacity-80 ${isBannerCollapsed ? "-translate-y-full" : ""}`}
+      className={`fixed inset-x-0 top-0 z-[51] flex h-[30px] items-center justify-center bg-[var(--color-banner-bg)] transition-[opacity,transform] duration-[225ms] hover:opacity-90 active:opacity-80 ${isBannerCollapsed ? "-translate-y-full" : ""}`}
     >
       <div className="flex items-center gap-2">
         <span className="flex h-[17px] items-center justify-center rounded-[12px] bg-[var(--color-banner-badge-bg)] px-2">
